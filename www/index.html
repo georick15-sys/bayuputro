@@ -1,0 +1,767 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Putro Eletric — Toko Online Gadget & Aksesoris Elektronik</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://unpkg.com/lucide@latest"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  body { font-family: 'Inter', system-ui, sans-serif; }
+  .fade-in { animation: fadeIn .25s ease-out; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+  .slide-in { animation: slideIn .28s ease-out; }
+  @keyframes slideIn { from { transform: translateX(100%); } to { transform: none; } }
+  .toast-in { animation: toastIn .3s ease-out; }
+  @keyframes toastIn { from { opacity: 0; transform: translateY(-12px) scale(.96); } to { opacity: 1; transform: none; } }
+  .line-clamp-2 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  input[type=number]::-webkit-inner-spin-button { opacity: 1; }
+  @media print {
+    header, main, footer, #cartRoot, #toastRoot, .no-print { display: none !important; }
+    body { background: #fff !important; }
+    #modalOverlay { position: static !important; background: none !important; padding: 0 !important; display: block !important; overflow: visible !important; }
+    #modalBox { max-width: none !important; box-shadow: none !important; border-radius: 0 !important; }
+  }
+</style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased">
+
+<!-- ===================== NAVBAR ===================== -->
+<header class="sticky top-0 z-40 bg-slate-900 text-white shadow-lg">
+  <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center gap-x-4 gap-y-3">
+    <button onclick="setView('shop')" class="flex items-center gap-2 shrink-0">
+      <span class="w-9 h-9 rounded-xl bg-indigo-500 flex items-center justify-center"><i data-lucide="cpu" class="w-5 h-5"></i></span>
+      <span class="text-lg font-extrabold tracking-tight">TechStore<span class="text-indigo-400"> ID</span></span>
+      <span id="adminPill" class="hidden ml-1 text-[10px] font-bold bg-amber-400 text-slate-900 px-2 py-0.5 rounded-full">ADMIN</span>
+    </button>
+
+    <div id="searchWrap" class="order-last md:order-none w-full md:w-auto md:flex-1 md:max-w-xl relative">
+      <i data-lucide="search" class="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"></i>
+      <input id="searchInput" type="text" placeholder="Cari produk (laptop, headphone, mouse...)"
+        oninput="onSearch(this.value)"
+        class="w-full pl-9 pr-3 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-sm placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+    </div>
+
+    <nav class="ml-auto flex items-center gap-1 sm:gap-2 text-sm">
+      <button id="btnShop" onclick="setView('shop')" class="px-3 py-2 rounded-lg hover:bg-slate-800 flex items-center gap-1.5"><i data-lucide="store" class="w-4 h-4"></i><span class="hidden sm:inline">Toko</span></button>
+      <button id="btnOrders" onclick="setView('orders')" class="px-3 py-2 rounded-lg hover:bg-slate-800 flex items-center gap-1.5"><i data-lucide="package" class="w-4 h-4"></i><span class="hidden sm:inline">Pesanan</span></button>
+      <button id="btnMode" onclick="toggleAdmin()" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 flex items-center gap-1.5 border border-slate-700"><i data-lucide="layout-dashboard" class="w-4 h-4"></i><span id="btnModeText" class="hidden sm:inline">Mode Admin</span></button>
+      <button onclick="showArchitecture()" title="Alur Sistem (Presentasi)" class="hidden lg:flex px-3 py-2 rounded-lg hover:bg-slate-800 items-center gap-1.5 text-indigo-300"><i data-lucide="workflow" class="w-4 h-4"></i>Alur Sistem</button>
+      <button id="btnCart" onclick="openCart()" class="relative p-2.5 rounded-lg bg-indigo-600 hover:bg-indigo-500">
+        <i data-lucide="shopping-cart" class="w-5 h-5"></i>
+        <span id="cartBadge" class="hidden absolute -top-1.5 -right-1.5 min-w-[20px] h-5 px-1 rounded-full bg-rose-500 text-[11px] font-bold flex items-center justify-center">0</span>
+      </button>
+    </nav>
+  </div>
+</header>
+
+<!-- ===================== MAIN ===================== -->
+<main id="app" class="max-w-7xl mx-auto px-4 py-6 min-h-[70vh]"></main>
+
+<!-- ===================== FOOTER ===================== -->
+<footer class="bg-slate-900 text-slate-400 mt-10">
+  <div class="max-w-7xl mx-auto px-4 py-8 flex flex-col md:flex-row md:items-center md:justify-between gap-4 text-sm">
+    <div>
+      <p class="text-white font-bold">Putro Electric</p>
+      <p>Aplikasi Elektronik — Tugas Pengantar Sistem Informasi.</p>
+    </div>
+  </div>
+</footer>
+
+<!-- ===================== CART DRAWER ===================== -->
+<div id="cartRoot" class="fixed inset-0 z-50 hidden">
+  <div class="absolute inset-0 bg-slate-900/50" onclick="closeCart()"></div>
+  <aside id="cartPanel" class="absolute right-0 top-0 h-full w-full max-w-md bg-white shadow-2xl flex flex-col slide-in"></aside>
+</div>
+
+<div id="modalRoot"></div>
+<div id="toastRoot" class="fixed top-4 right-4 z-[80] flex flex-col gap-2 w-[calc(100%-2rem)] sm:w-auto sm:max-w-sm"></div>
+
+<script>
+/* =====================================================================
+   TECHSTORE ID — Single File E-Commerce Simulation
+   Database  : localStorage (ts_products, ts_cart, ts_orders)
+   Logic     : Vanilla JavaScript
+   ===================================================================== */
+
+const KEY = { p: 'ts_products', c: 'ts_cart', o: 'ts_orders' };
+const CATEGORIES = ['Laptop', 'Smartphone', 'Audio', 'Aksesoris'];
+const STATUSES = ['Diproses', 'Dikirim', 'Selesai'];
+const PPN_RATE = 0.11;
+const PAYMENTS = [
+  { id: 'Transfer Bank VA', icon: 'landmark', desc: 'Virtual Account BCA / Mandiri / BNI' },
+  { id: 'E-Wallet QRIS', icon: 'qr-code', desc: 'GoPay, OVO, DANA, ShopeePay' },
+  { id: 'COD', icon: 'banknote', desc: 'Bayar tunai saat barang tiba' }
+];
+const U = id => `https://images.unsplash.com/photo-${id}?auto=format&fit=crop&w=700&q=70`;
+const FALLBACK_IMG = 'data:image/svg+xml;utf8,' + encodeURIComponent(
+  '<svg xmlns="http://www.w3.org/2000/svg" width="700" height="500"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1e293b"/><stop offset="1" stop-color="#4f46e5"/></linearGradient></defs><rect width="700" height="500" fill="url(#g)"/><text x="350" y="265" font-family="Arial" font-size="34" fill="#c7d2fe" text-anchor="middle">TechStore ID</text></svg>');
+
+const DEFAULT_PRODUCTS = [
+  { id: 1, name: 'Zenbook Pro 14 OLED', category: 'Laptop', price: 15999000, stock: 8, rating: 4.8,
+    image: U('1496181133206-80ce9b88a853'),
+    description: 'Laptop kreator bertenaga dengan layar OLED 2.8K yang tajam dan bodi aluminium tipis.',
+    specs: ['Prosesor Intel Core i7 Gen 13', 'RAM 16 GB LPDDR5', 'SSD NVMe 512 GB', 'Layar 14" OLED 2.8K 120Hz', 'Baterai hingga 12 jam', 'Berat 1,4 kg'] },
+  { id: 2, name: 'Slimbook Air 13', category: 'Laptop', price: 11499000, stock: 12, rating: 4.6,
+    image: U('1517336714731-489689fd1ca8'),
+    description: 'Ultrabook ringan untuk mahasiswa dan pekerja mobile dengan baterai tahan seharian.',
+    specs: ['Prosesor Ryzen 5 7530U', 'RAM 8 GB DDR4', 'SSD 512 GB', 'Layar 13,3" IPS Full HD', 'Baterai hingga 15 jam', 'Berat 1,1 kg'] },
+  { id: 3, name: 'Nova X12 5G', category: 'Smartphone', price: 7999000, stock: 15, rating: 4.7,
+    image: U('1511707171634-5f897ff02aa9'),
+    description: 'Flagship 5G dengan kamera 108MP, layar AMOLED 120Hz, dan fast charging 67W.',
+    specs: ['Chipset Snapdragon 8 Gen 2', 'RAM 12 GB / 256 GB', 'Layar 6,7" AMOLED 120Hz', 'Kamera utama 108 MP', 'Baterai 5000 mAh, 67W', 'Android 14'] },
+  { id: 4, name: 'Pixelite 8 Lite', category: 'Smartphone', price: 4499000, stock: 20, rating: 4.4,
+    image: U('1592899677977-9c10ca588bbd'),
+    description: 'Smartphone mid-range dengan performa mulus, kamera jernih, dan harga bersahabat.',
+    specs: ['Chipset Dimensity 7050', 'RAM 8 GB / 128 GB', 'Layar 6,5" AMOLED 90Hz', 'Kamera 64 MP', 'Baterai 5000 mAh, 33W', 'NFC & 5G'] },
+  { id: 5, name: 'Sonic Pro ANC Headphone', category: 'Audio', price: 2299000, stock: 10, rating: 4.7,
+    image: U('1505740420928-5e560c06d30e'),
+    description: 'Headphone wireless dengan Active Noise Cancelling dan suara bass yang kaya.',
+    specs: ['Active Noise Cancelling hybrid', 'Bluetooth 5.3', 'Baterai hingga 40 jam', 'Driver 40 mm', 'Multipoint 2 perangkat', 'Lipat & praktis'] },
+  { id: 6, name: 'AirBeat TWS Earbuds', category: 'Audio', price: 749000, stock: 4, rating: 4.3,
+    image: U('1583394838336-acd977736f90'),
+    description: 'Earbuds true wireless ringan dengan case pengisi daya dan mode game latensi rendah.',
+    specs: ['Bluetooth 5.2', 'Baterai 8 jam + case 24 jam', 'Tahan air IPX4', 'Mode game low latency', 'Mic ENC untuk panggilan', 'Charging USB-C'] },
+  { id: 7, name: 'Mouse Wireless Ergo M3', category: 'Aksesoris', price: 299000, stock: 25, rating: 4.5,
+    image: U('1527864550417-7fd91fc51a46'),
+    description: 'Mouse ergonomis senyap dengan sensor presisi dan koneksi ganda Bluetooth/2.4GHz.',
+    specs: ['Sensor 4000 DPI', 'Dual mode BT + 2.4GHz', 'Klik senyap', 'Baterai AA 18 bulan', 'Desain ergonomis', 'Kompatibel Windows/Mac'] },
+  { id: 8, name: 'Keyboard Mekanikal TKL K87', category: 'Aksesoris', price: 849000, stock: 3, rating: 4.6,
+    image: U('1587829741301-dc798b83add3'),
+    description: 'Keyboard mekanikal tenkeyless hot-swappable dengan RGB dan kabel USB-C.',
+    specs: ['Layout TKL 87 tombol', 'Hot-swappable switch', 'Red switch linear', 'RGB per-key', 'Keycap PBT', 'Kabel USB-C detachable'] },
+  { id: 9, name: 'Powerbank 20000 mAh PD', category: 'Aksesoris', price: 389000, stock: 30, rating: 4.4,
+    image: U('1609091839311-d5365f9ff1c5'),
+    description: 'Powerbank berkapasitas besar dengan fast charging 45W, cukup untuk laptop dan HP.',
+    specs: ['Kapasitas 20.000 mAh', 'Power Delivery 45W', '2x USB-C + 1x USB-A', 'Layar indikator digital', 'Aman untuk kabin pesawat', 'Garansi 1 tahun'] },
+  { id: 10, name: 'FitPulse 5 Smartwatch', category: 'Aksesoris', price: 1299000, stock: 9, rating: 4.5,
+    image: U('1546868871-7041f2a55e12'),
+    description: 'Smartwatch dengan GPS, sensor detak jantung, dan pelacak tidur untuk gaya hidup aktif.',
+    specs: ['Layar AMOLED 1,43"', 'GPS built-in', 'Sensor detak jantung & SpO2', 'Tahan air 5 ATM', 'Baterai hingga 10 hari', '100+ mode olahraga'] }
+];
+
+/* ---------------- State & Storage ---------------- */
+function load(k, def) { try { const v = JSON.parse(localStorage.getItem(k)); return v ?? def; } catch (e) { return def; } }
+function persist() {
+  localStorage.setItem(KEY.p, JSON.stringify(products));
+  localStorage.setItem(KEY.c, JSON.stringify(cart));
+  localStorage.setItem(KEY.o, JSON.stringify(orders));
+}
+let products = load(KEY.p, null) || JSON.parse(JSON.stringify(DEFAULT_PRODUCTS));
+let cart = load(KEY.c, []);
+let orders = load(KEY.o, []);
+const state = { view: 'shop', cat: 'Semua', q: '', sort: 'default', step: 'cart', pay: 'Transfer Bank VA', form: { name: '', address: '' } };
+persist();
+
+/* ---------------- Helpers ---------------- */
+const $ = id => document.getElementById(id);
+const rupiah = n => 'Rp ' + Number(n).toLocaleString('id-ID');
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const fmtDate = iso => new Date(iso).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' });
+const getProduct = id => products.find(p => p.id === id);
+const icons = () => { if (window.lucide) lucide.createIcons(); };
+const imgTag = (src, cls = '') => `<img src="${esc(src)}" alt="" loading="lazy" class="${cls}" onerror="this.onerror=null;this.src=FALLBACK_IMG">`;
+
+function calcTotals(items) {
+  const subtotal = items.reduce((s, i) => s + i.price * i.qty, 0);
+  const ppn = Math.round(subtotal * PPN_RATE);
+  return { subtotal, ppn, total: subtotal + ppn };
+}
+function statusBadge(st) {
+  const c = { Diproses: 'bg-amber-100 text-amber-700', Dikirim: 'bg-blue-100 text-blue-700', Selesai: 'bg-emerald-100 text-emerald-700' }[st] || 'bg-slate-100 text-slate-600';
+  return `<span class="px-2.5 py-1 rounded-full text-xs font-semibold ${c}">${esc(st)}</span>`;
+}
+function stars(r) { return `<span class="inline-flex items-center gap-1 text-amber-500 text-xs font-semibold"><i data-lucide="star" class="w-3.5 h-3.5 fill-amber-400"></i>${Number(r).toFixed(1)}</span>`; }
+
+/* ---------------- Toast ---------------- */
+function toast(msg, type = 'success') {
+  const cfg = {
+    success: ['bg-emerald-600', 'check-circle-2'],
+    error: ['bg-rose-600', 'alert-triangle'],
+    info: ['bg-indigo-600', 'info'],
+    warn: ['bg-amber-500', 'alert-triangle']
+  }[type];
+  const el = document.createElement('div');
+  el.className = `toast-in ${cfg[0]} text-white text-sm px-4 py-3 rounded-xl shadow-xl flex items-start gap-2`;
+  el.innerHTML = `<i data-lucide="${cfg[1]}" class="w-5 h-5 shrink-0"></i><span>${esc(msg)}</span>`;
+  $('toastRoot').appendChild(el);
+  icons();
+  setTimeout(() => { el.style.transition = 'opacity .3s'; el.style.opacity = '0'; setTimeout(() => el.remove(), 300); }, 2800);
+}
+
+/* ---------------- Modal ---------------- */
+function showModal(html, maxW = 'max-w-2xl') {
+  $('modalRoot').innerHTML = `
+    <div id="modalOverlay" class="fixed inset-0 z-[60] bg-slate-900/60 flex items-start sm:items-center justify-center p-3 overflow-y-auto" onclick="if(event.target===this)closeModal()">
+      <div id="modalBox" class="bg-white rounded-2xl shadow-2xl w-full ${maxW} my-auto fade-in">${html}</div>
+    </div>`;
+  icons();
+}
+function closeModal() { $('modalRoot').innerHTML = ''; }
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeModal(); closeCart(); } });
+
+/* ---------------- Navigation ---------------- */
+function setView(v) { state.view = v; renderApp(); window.scrollTo({ top: 0, behavior: 'smooth' }); }
+function toggleAdmin() {
+  if (state.view === 'admin') { setView('shop'); toast('Kembali ke Mode Pembeli', 'info'); }
+  else { closeCart(); setView('admin'); toast('Masuk Mode Admin (simulasi back-end)', 'info'); }
+}
+function onSearch(v) { state.q = v.trim().toLowerCase(); if (state.view !== 'shop') state.view = 'shop'; renderApp(); }
+
+function renderApp() {
+  const admin = state.view === 'admin';
+  $('adminPill').classList.toggle('hidden', !admin);
+  $('searchWrap').style.display = state.view === 'shop' ? '' : 'none';
+  ['btnShop', 'btnOrders', 'btnCart'].forEach(id => $(id).style.display = admin ? 'none' : '');
+  $('btnModeText').textContent = admin ? 'Mode Pembeli' : 'Mode Admin';
+  $('btnShop').classList.toggle('bg-slate-800', state.view === 'shop');
+  $('btnOrders').classList.toggle('bg-slate-800', state.view === 'orders');
+  if (state.view === 'shop') renderShop();
+  else if (state.view === 'orders') renderOrders();
+  else renderAdmin();
+  updateBadge();
+  icons();
+}
+
+/* ======================================================================
+   CUSTOMER VIEW — KATALOG
+   ====================================================================== */
+function renderShop() {
+  let list = products.filter(p =>
+    (state.cat === 'Semua' || p.category === state.cat) &&
+    (!state.q || (p.name + ' ' + p.category + ' ' + p.description).toLowerCase().includes(state.q)));
+  if (state.sort === 'low') list.sort((a, b) => a.price - b.price);
+  if (state.sort === 'high') list.sort((a, b) => b.price - a.price);
+  if (state.sort === 'rating') list.sort((a, b) => b.rating - a.rating);
+
+  const cats = ['Semua', ...CATEGORIES];
+  $('app').innerHTML = `
+  <section class="fade-in rounded-3xl bg-gradient-to-br from-slate-900 via-slate-800 to-indigo-700 text-white p-6 sm:p-10 mb-8 relative overflow-hidden">
+    <div class="absolute -right-10 -top-10 w-64 h-64 rounded-full bg-indigo-400/20 blur-2xl"></div>
+    <span class="inline-block text-xs font-bold bg-white/15 px-3 py-1 rounded-full mb-4">PROMO AKHIR TAHUN 2026</span>
+    <h1 class="text-3xl sm:text-5xl font-extrabold leading-tight max-w-2xl">Upgrade Gadget Impianmu, <span class="text-indigo-300">Harga Mahasiswa.</span></h1>
+    <p class="mt-3 text-slate-300 max-w-xl">Laptop, smartphone, audio, dan aksesoris original dengan garansi resmi. Gratis ongkir seluruh Indonesia.</p>
+    <div class="mt-6 flex flex-wrap gap-3">
+      <button onclick="document.getElementById('katalog').scrollIntoView({behavior:'smooth'})" class="px-5 py-3 rounded-xl bg-white text-slate-900 font-semibold hover:bg-indigo-50">Belanja Sekarang</button>
+      <span class="flex items-center gap-2 text-sm text-slate-200"><i data-lucide="shield-check" class="w-4 h-4"></i>Garansi Resmi</span>
+      <span class="flex items-center gap-2 text-sm text-slate-200"><i data-lucide="truck" class="w-4 h-4"></i>Gratis Ongkir</span>
+    </div>
+  </section>
+
+  <section id="katalog" class="scroll-mt-24">
+    <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3 mb-5">
+      <div class="flex flex-wrap gap-2">
+        ${cats.map(c => `<button onclick="setCat('${c}')" class="px-4 py-2 rounded-full text-sm font-medium border transition ${state.cat === c ? 'bg-indigo-600 border-indigo-600 text-white shadow' : 'bg-white border-slate-200 text-slate-600 hover:border-indigo-300'}">${c}</button>`).join('')}
+      </div>
+      <div class="flex items-center gap-2 text-sm">
+        <span class="text-slate-500">Urutkan</span>
+        <select onchange="state.sort=this.value;renderShop();icons()" class="border border-slate-200 rounded-lg px-3 py-2 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-400">
+          <option value="default" ${state.sort === 'default' ? 'selected' : ''}>Terbaru</option>
+          <option value="low" ${state.sort === 'low' ? 'selected' : ''}>Harga Terendah</option>
+          <option value="high" ${state.sort === 'high' ? 'selected' : ''}>Harga Tertinggi</option>
+          <option value="rating" ${state.sort === 'rating' ? 'selected' : ''}>Rating Tertinggi</option>
+        </select>
+      </div>
+    </div>
+    <p class="text-sm text-slate-500 mb-4">Menampilkan <b>${list.length}</b> produk${state.q ? ` untuk "<b>${esc(state.q)}</b>"` : ''}</p>
+    ${list.length ? `<div class="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-5">${list.map(productCard).join('')}</div>` :
+      `<div class="text-center py-16 bg-white rounded-2xl border border-dashed border-slate-300"><i data-lucide="search-x" class="w-10 h-10 mx-auto text-slate-400"></i><p class="mt-3 font-semibold">Produk tidak ditemukan</p><p class="text-sm text-slate-500">Coba kata kunci atau kategori lain.</p></div>`}
+  </section>`;
+}
+function setCat(c) { state.cat = c; renderShop(); icons(); }
+
+function productCard(p) {
+  const out = p.stock <= 0;
+  const low = !out && p.stock <= 5;
+  return `
+  <article class="fade-in bg-white rounded-2xl border border-slate-200 overflow-hidden flex flex-col hover:shadow-xl hover:-translate-y-0.5 transition">
+    <div class="relative aspect-[4/3] bg-slate-100 cursor-pointer" onclick="showDetail(${p.id})">
+      ${imgTag(p.image, 'w-full h-full object-cover')}
+      <span class="absolute top-2 left-2 text-[11px] font-semibold bg-slate-900/80 text-white px-2 py-1 rounded-full">${esc(p.category)}</span>
+      ${low ? `<span class="absolute top-2 right-2 text-[11px] font-semibold bg-rose-500 text-white px-2 py-1 rounded-full">Stok menipis</span>` : ''}
+      ${out ? `<div class="absolute inset-0 bg-slate-900/60 flex items-center justify-center text-white font-bold">STOK HABIS</div>` : ''}
+    </div>
+    <div class="p-3 sm:p-4 flex flex-col flex-1">
+      <div class="flex items-center justify-between mb-1">${stars(p.rating)}<span class="text-[11px] text-slate-500">Stok: <b class="${low ? 'text-rose-600' : ''}">${p.stock}</b></span></div>
+      <h3 class="font-semibold text-sm sm:text-base leading-snug line-clamp-2 min-h-[2.5rem]">${esc(p.name)}</h3>
+      <p class="mt-1 text-indigo-600 font-extrabold text-base sm:text-lg">${rupiah(p.price)}</p>
+      <div class="mt-3 grid grid-cols-2 gap-2 mt-auto pt-3">
+        <button onclick="showDetail(${p.id})" class="px-2 py-2 rounded-lg border border-slate-200 text-sm font-medium hover:bg-slate-50">Detail</button>
+        <button onclick="addToCart(${p.id})" ${out ? 'disabled' : ''} class="px-2 py-2 rounded-lg bg-indigo-600 text-white text-sm font-semibold hover:bg-indigo-500 disabled:bg-slate-300 disabled:cursor-not-allowed">+ Keranjang</button>
+      </div>
+    </div>
+  </article>`;
+}
+
+function showDetail(id) {
+  const p = getProduct(id); if (!p) return;
+  const out = p.stock <= 0;
+  showModal(`
+    <div class="grid md:grid-cols-2">
+      <div class="bg-slate-100 md:rounded-l-2xl rounded-t-2xl md:rounded-tr-none overflow-hidden aspect-[4/3] md:aspect-auto">${imgTag(p.image, 'w-full h-full object-cover')}</div>
+      <div class="p-5 sm:p-6 flex flex-col">
+        <div class="flex items-start justify-between gap-3">
+          <span class="text-xs font-semibold bg-indigo-50 text-indigo-700 px-2.5 py-1 rounded-full">${esc(p.category)}</span>
+          <button onclick="closeModal()" class="p-1.5 rounded-lg hover:bg-slate-100"><i data-lucide="x" class="w-5 h-5"></i></button>
+        </div>
+        <h2 class="text-xl font-extrabold mt-3">${esc(p.name)}</h2>
+        <div class="flex items-center gap-3 mt-1">${stars(p.rating)}<span class="text-xs text-slate-500">Stok tersedia: <b>${p.stock}</b></span></div>
+        <p class="text-2xl font-extrabold text-indigo-600 mt-3">${rupiah(p.price)}</p>
+        <p class="text-sm text-slate-600 mt-3">${esc(p.description)}</p>
+        <h4 class="font-semibold text-sm mt-4 mb-2">Spesifikasi</h4>
+        <ul class="text-sm text-slate-600 space-y-1.5">
+          ${(p.specs && p.specs.length ? p.specs : ['Spesifikasi belum diisi']).map(s => `<li class="flex gap-2"><i data-lucide="check" class="w-4 h-4 text-emerald-500 shrink-0 mt-0.5"></i>${esc(s)}</li>`).join('')}
+        </ul>
+        <button onclick="addToCart(${p.id});closeModal();" ${out ? 'disabled' : ''} class="mt-6 w-full py-3 rounded-xl bg-indigo-600 text-white font-semibold hover:bg-indigo-500 disabled:bg-slate-300 flex items-center justify-center gap-2"><i data-lucide="shopping-cart" class="w-4 h-4"></i>${out ? 'Stok Habis' : 'Tambah ke Keranjang'}</button>
+      </div>
+    </div>`, 'max-w-3xl');
+}
+
+/* ======================================================================
+   KERANJANG
+   ====================================================================== */
+function sanitizeCart() {
+  cart = cart.filter(i => getProduct(i.id) && getProduct(i.id).stock > 0)
+             .map(i => ({ id: i.id, qty: Math.min(i.qty, getProduct(i.id).stock) }));
+}
+function updateBadge() {
+  sanitizeCart();
+  const n = cart.reduce((s, i) => s + i.qty, 0);
+  const b = $('cartBadge');
+  b.textContent = n; b.classList.toggle('hidden', n === 0);
+}
+function addToCart(id, qty = 1) {
+  const p = getProduct(id); if (!p) return;
+  if (p.stock <= 0) return toast('Maaf, stok produk habis', 'error');
+  const it = cart.find(i => i.id === id);
+  const next = (it ? it.qty : 0) + qty;
+  if (next > p.stock) return toast(`Stok ${p.name} hanya ${p.stock} unit`, 'warn');
+  if (it) it.qty = next; else cart.push({ id, qty });
+  persist(); updateBadge();
+  toast(`${p.name} ditambahkan ke keranjang`);
+  if (!$('cartRoot').classList.contains('hidden')) renderCart();
+}
+function changeQty(id, d) {
+  const it = cart.find(i => i.id === id), p = getProduct(id); if (!it || !p) return;
+  const next = it.qty + d;
+  if (next < 1) return;
+  if (next > p.stock) return toast(`Stok maksimal ${p.stock} unit`, 'warn');
+  it.qty = next; persist(); updateBadge(); renderCart();
+}
+function removeItem(id) {
+  cart = cart.filter(i => i.id !== id); persist(); updateBadge(); renderCart();
+  toast('Item dihapus dari keranjang', 'info');
+}
+function openCart() { state.step = 'cart'; $('cartRoot').classList.remove('hidden'); renderCart(); }
+function closeCart() { $('cartRoot').classList.add('hidden'); }
+
+function cartItemsDetailed() { return cart.map(i => ({ ...getProduct(i.id), qty: i.qty })); }
+
+function renderCart() {
+  sanitizeCart(); persist();
+  const items = cartItemsDetailed();
+  const t = calcTotals(items);
+  const summary = `
+    <div class="space-y-1.5 text-sm">
+      <div class="flex justify-between text-slate-600"><span>Subtotal</span><span>${rupiah(t.subtotal)}</span></div>
+      <div class="flex justify-between text-slate-600"><span>PPN (11%)</span><span>${rupiah(t.ppn)}</span></div>
+      <div class="flex justify-between text-base font-extrabold pt-2 border-t border-slate-200"><span>Total Akhir</span><span class="text-indigo-600">${rupiah(t.total)}</span></div>
+    </div>`;
+
+  if (state.step === 'cart') {
+    $('cartPanel').innerHTML = `
+      <div class="flex items-center justify-between p-4 border-b border-slate-200">
+        <h2 class="font-extrabold text-lg flex items-center gap-2"><i data-lucide="shopping-cart" class="w-5 h-5 text-indigo-600"></i>Keranjang Belanja</h2>
+        <button onclick="closeCart()" class="p-1.5 rounded-lg hover:bg-slate-100"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div class="flex-1 overflow-y-auto p-4 space-y-3">
+        ${items.length ? items.map(i => `
+          <div class="flex gap-3 p-3 rounded-xl border border-slate-200">
+            ${imgTag(i.image, 'w-20 h-20 rounded-lg object-cover bg-slate-100')}
+            <div class="flex-1 min-w-0">
+              <p class="font-semibold text-sm line-clamp-2">${esc(i.name)}</p>
+              <p class="text-indigo-600 font-bold text-sm">${rupiah(i.price)}</p>
+              <div class="flex items-center justify-between mt-2">
+                <div class="flex items-center border border-slate-200 rounded-lg">
+                  <button onclick="changeQty(${i.id},-1)" class="p-1.5 hover:bg-slate-100 rounded-l-lg"><i data-lucide="minus" class="w-4 h-4"></i></button>
+                  <span class="w-8 text-center text-sm font-semibold">${i.qty}</span>
+                  <button onclick="changeQty(${i.id},1)" class="p-1.5 hover:bg-slate-100 rounded-r-lg"><i data-lucide="plus" class="w-4 h-4"></i></button>
+                </div>
+                <span class="text-[11px] text-slate-400">Stok ${i.stock}</span>
+                <button onclick="removeItem(${i.id})" class="p-1.5 text-rose-500 hover:bg-rose-50 rounded-lg"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+              </div>
+            </div>
+          </div>`).join('') :
+          `<div class="text-center py-16 text-slate-500"><i data-lucide="shopping-bag" class="w-12 h-12 mx-auto text-slate-300"></i><p class="mt-3 font-semibold">Keranjang masih kosong</p><p class="text-sm">Yuk pilih gadget favoritmu!</p></div>`}
+      </div>
+      <div class="p-4 border-t border-slate-200 space-y-3 bg-slate-50">
+        ${summary}
+        <button onclick="state.step='checkout';renderCart()" ${items.length ? '' : 'disabled'} class="w-full py-3 rounded-xl bg-indigo-600 text-white font-semibold hover:bg-indigo-500 disabled:bg-slate-300 disabled:cursor-not-allowed">Lanjut ke Checkout</button>
+      </div>`;
+  } else {
+    $('cartPanel').innerHTML = `
+      <div class="flex items-center justify-between p-4 border-b border-slate-200">
+        <button onclick="state.step='cart';renderCart()" class="flex items-center gap-2 font-semibold text-sm hover:text-indigo-600"><i data-lucide="arrow-left" class="w-4 h-4"></i>Kembali</button>
+        <h2 class="font-extrabold text-lg">Checkout</h2>
+        <button onclick="closeCart()" class="p-1.5 rounded-lg hover:bg-slate-100"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div class="flex-1 overflow-y-auto p-4 space-y-4">
+        <div>
+          <label class="text-sm font-semibold">Nama Pembeli</label>
+          <input id="fName" type="text" value="${esc(state.form.name)}" oninput="state.form.name=this.value" placeholder="Nama lengkap penerima" class="mt-1 w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400">
+        </div>
+        <div>
+          <label class="text-sm font-semibold">Alamat Pengiriman</label>
+          <textarea id="fAddr" rows="3" oninput="state.form.address=this.value" placeholder="Jalan, nomor, kelurahan, kota, kode pos" class="mt-1 w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400">${esc(state.form.address)}</textarea>
+        </div>
+        <div>
+          <p class="text-sm font-semibold mb-2">Metode Pembayaran</p>
+          <div class="space-y-2">
+            ${PAYMENTS.map(m => `
+              <label class="flex items-center gap-3 p-3 rounded-xl border cursor-pointer ${state.pay === m.id ? 'border-indigo-500 bg-indigo-50' : 'border-slate-200 hover:border-indigo-300'}">
+                <input type="radio" name="pay" class="accent-indigo-600" ${state.pay === m.id ? 'checked' : ''} onchange="state.pay='${m.id}';renderCart()">
+                <i data-lucide="${m.icon}" class="w-5 h-5 text-indigo-600"></i>
+                <span><span class="block text-sm font-semibold">${m.id}</span><span class="block text-xs text-slate-500">${m.desc}</span></span>
+              </label>`).join('')}
+          </div>
+        </div>
+        <div class="rounded-xl border border-slate-200 p-3">
+          <p class="text-sm font-semibold mb-2">Ringkasan (${items.reduce((s, i) => s + i.qty, 0)} item)</p>
+          <ul class="text-xs text-slate-600 space-y-1 mb-3">${items.map(i => `<li class="flex justify-between gap-2"><span class="truncate">${i.qty}× ${esc(i.name)}</span><span>${rupiah(i.price * i.qty)}</span></li>`).join('')}</ul>
+          ${summary}
+        </div>
+      </div>
+      <div class="p-4 border-t border-slate-200 bg-slate-50">
+        <button onclick="checkout()" class="w-full py-3 rounded-xl bg-emerald-600 text-white font-semibold hover:bg-emerald-500 flex items-center justify-center gap-2"><i data-lucide="lock" class="w-4 h-4"></i>Bayar Sekarang • ${rupiah(t.total)}</button>
+      </div>`;
+  }
+  icons();
+}
+
+function checkout() {
+  const name = state.form.name.trim(), address = state.form.address.trim();
+  if (!cart.length) return toast('Keranjang masih kosong', 'error');
+  if (name.length < 3) return toast('Nama pembeli minimal 3 karakter', 'error');
+  if (address.length < 10) return toast('Alamat pengiriman belum lengkap', 'error');
+
+  // Validasi ulang stok (mekanisme proses transaksi)
+  for (const i of cart) {
+    const p = getProduct(i.id);
+    if (!p || p.stock < i.qty) {
+      toast(`Stok ${p ? p.name : 'produk'} tidak mencukupi, keranjang diperbarui`, 'error');
+      sanitizeCart(); persist(); renderCart(); return;
+    }
+  }
+  const items = cartItemsDetailed().map(i => ({ id: i.id, name: i.name, category: i.category, price: i.price, qty: i.qty, image: i.image }));
+  const t = calcTotals(items);
+  const d = new Date();
+  const order = {
+    id: 'TS-' + d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0') + '-' + Math.floor(1000 + Math.random() * 9000),
+    date: d.toISOString(), customer: name, address, payment: state.pay,
+    items, subtotal: t.subtotal, ppn: t.ppn, total: t.total, status: 'Diproses'
+  };
+  // Kurangi stok
+  items.forEach(i => { getProduct(i.id).stock -= i.qty; });
+  orders.unshift(order);
+  cart = [];
+  persist();
+  closeCart(); updateBadge(); renderApp();
+  showInvoice(order.id);
+  toast('Pembayaran berhasil! Pesanan sedang diproses', 'success');
+}
+
+/* ======================================================================
+   INVOICE & RIWAYAT PESANAN
+   ====================================================================== */
+function showInvoice(id) {
+  const o = orders.find(x => x.id === id); if (!o) return;
+  const digits = o.id.replace(/\D/g, '');
+  let payInfo = '';
+  if (o.payment === 'Transfer Bank VA') payInfo = `<p class="text-xs text-slate-500">No. Virtual Account</p><p class="font-mono font-bold">8808 ${digits.slice(-12).padStart(12, '0')}</p>`;
+  else if (o.payment === 'E-Wallet QRIS') payInfo = `<p class="text-xs text-slate-500">Dibayar via QRIS</p><p class="font-bold">Ref: QR${digits}</p>`;
+  else payInfo = `<p class="text-xs text-slate-500">Pembayaran</p><p class="font-bold">Bayar tunai saat barang diterima</p>`;
+  showModal(`
+    <div id="invoicePrint" class="p-5 sm:p-8">
+      <div class="flex items-start justify-between">
+        <div>
+          <div class="flex items-center gap-2"><span class="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center"><i data-lucide="cpu" class="w-5 h-5"></i></span><span class="text-xl font-extrabold">TechStore<span class="text-indigo-600"> ID</span></span></div>
+          <p class="text-xs text-slate-500 mt-1">Toko Online Gadget & Aksesoris Elektronik</p>
+        </div>
+        <div class="text-right">
+          <p class="text-xs text-slate-500">INVOICE</p>
+          <p class="font-mono font-bold">${esc(o.id)}</p>
+          <p class="text-xs text-slate-500">${fmtDate(o.date)}</p>
+        </div>
+      </div>
+      <div class="grid sm:grid-cols-2 gap-4 mt-6 text-sm">
+        <div class="rounded-xl bg-slate-50 p-3"><p class="text-xs text-slate-500">Ditagihkan / Dikirim ke</p><p class="font-bold">${esc(o.customer)}</p><p class="text-slate-600">${esc(o.address)}</p></div>
+        <div class="rounded-xl bg-slate-50 p-3"><p class="text-xs text-slate-500">Metode Pembayaran</p><p class="font-bold mb-1">${esc(o.payment)}</p>${payInfo}</div>
+      </div>
+      <div class="mt-6 overflow-x-auto">
+        <table class="w-full text-sm">
+          <thead><tr class="text-left text-xs text-slate-500 border-b border-slate-200"><th class="py-2">Produk</th><th class="py-2 text-center">Qty</th><th class="py-2 text-right">Harga</th><th class="py-2 text-right">Jumlah</th></tr></thead>
+          <tbody>${o.items.map(i => `<tr class="border-b border-slate-100"><td class="py-2 pr-2">${esc(i.name)}</td><td class="py-2 text-center">${i.qty}</td><td class="py-2 text-right whitespace-nowrap">${rupiah(i.price)}</td><td class="py-2 text-right whitespace-nowrap font-medium">${rupiah(i.price * i.qty)}</td></tr>`).join('')}</tbody>
+        </table>
+      </div>
+      <div class="mt-4 ml-auto w-full sm:w-72 space-y-1.5 text-sm">
+        <div class="flex justify-between text-slate-600"><span>Subtotal</span><span>${rupiah(o.subtotal)}</span></div>
+        <div class="flex justify-between text-slate-600"><span>PPN (11%)</span><span>${rupiah(o.ppn)}</span></div>
+        <div class="flex justify-between text-lg font-extrabold pt-2 border-t border-slate-300"><span>Total Bayar</span><span class="text-indigo-600">${rupiah(o.total)}</span></div>
+      </div>
+      <div class="mt-6 flex items-center justify-between text-xs text-slate-500">
+        <span>Status: ${statusBadge(o.status)}</span>
+        <span>Terima kasih telah berbelanja di TechStore ID 💙</span>
+      </div>
+      <div class="no-print mt-6 flex flex-col sm:flex-row gap-2">
+        <button onclick="window.print()" class="flex-1 py-3 rounded-xl bg-indigo-600 text-white font-semibold hover:bg-indigo-500 flex items-center justify-center gap-2"><i data-lucide="printer" class="w-4 h-4"></i>Cetak / Simpan PDF</button>
+        <button onclick="closeModal()" class="flex-1 py-3 rounded-xl border border-slate-300 font-semibold hover:bg-slate-50">Tutup</button>
+      </div>
+    </div>`, 'max-w-2xl');
+}
+
+function stepper(status) {
+  const idx = STATUSES.indexOf(status);
+  return `<div class="flex items-center mt-3">${STATUSES.map((s, i) => `
+    <div class="flex items-center ${i < STATUSES.length - 1 ? 'flex-1' : ''}">
+      <div class="flex flex-col items-center">
+        <span class="w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold ${i <= idx ? 'bg-indigo-600 text-white' : 'bg-slate-200 text-slate-500'}">${i < idx ? '✓' : i + 1}</span>
+        <span class="text-[11px] mt-1 ${i <= idx ? 'text-indigo-700 font-semibold' : 'text-slate-400'}">${s}</span>
+      </div>
+      ${i < STATUSES.length - 1 ? `<div class="flex-1 h-0.5 mx-2 mb-4 ${i < idx ? 'bg-indigo-600' : 'bg-slate-200'}"></div>` : ''}
+    </div>`).join('')}</div>`;
+}
+
+function renderOrders() {
+  $('app').innerHTML = `
+  <div class="fade-in">
+    <h1 class="text-2xl font-extrabold">Riwayat Pesanan</h1>
+    <p class="text-sm text-slate-500 mb-5">Lacak status transaksi Anda. Status diperbarui oleh Admin (coba di Mode Admin!).</p>
+    ${orders.length ? `<div class="space-y-4">${orders.map(o => `
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5">
+        <div class="flex flex-wrap items-start justify-between gap-2">
+          <div><p class="font-mono font-bold">${esc(o.id)}</p><p class="text-xs text-slate-500">${fmtDate(o.date)} • ${esc(o.payment)}</p></div>
+          ${statusBadge(o.status)}
+        </div>
+        ${stepper(o.status)}
+        <div class="mt-4 space-y-2">${o.items.map(i => `
+          <div class="flex items-center gap-3 text-sm">${imgTag(i.image, 'w-12 h-12 rounded-lg object-cover bg-slate-100')}
+            <span class="flex-1 min-w-0 truncate">${esc(i.name)}</span><span class="text-slate-500">${i.qty}×</span><span class="font-medium">${rupiah(i.price * i.qty)}</span></div>`).join('')}</div>
+        <div class="mt-4 pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
+          <div class="text-sm"><span class="text-slate-500">Total bayar (incl. PPN)</span> <b class="text-indigo-600 text-base ml-1">${rupiah(o.total)}</b></div>
+          <button onclick="showInvoice('${o.id}')" class="px-4 py-2 rounded-lg border border-slate-200 text-sm font-medium hover:bg-slate-50 flex items-center gap-2"><i data-lucide="receipt" class="w-4 h-4"></i>Lihat Invoice</button>
+        </div>
+      </div>`).join('')}</div>` :
+      `<div class="text-center py-16 bg-white rounded-2xl border border-dashed border-slate-300"><i data-lucide="package-open" class="w-12 h-12 mx-auto text-slate-300"></i><p class="mt-3 font-semibold">Belum ada pesanan</p><button onclick="setView('shop')" class="mt-4 px-5 py-2.5 rounded-xl bg-indigo-600 text-white font-semibold">Mulai Belanja</button></div>`}
+  </div>`;
+}
+
+/* ======================================================================
+   ADMIN VIEW — DASHBOARD SISTEM INFORMASI
+   ====================================================================== */
+function renderAdmin() {
+  const revenue = orders.reduce((s, o) => s + o.total, 0);
+  const lowList = products.filter(p => p.stock <= 5);
+  const kpis = [
+    { label: 'Total Pendapatan', value: rupiah(revenue), icon: 'wallet', color: 'bg-emerald-100 text-emerald-700' },
+    { label: 'Total Pesanan', value: orders.length, icon: 'receipt', color: 'bg-indigo-100 text-indigo-700' },
+    { label: 'Total Produk', value: products.length, icon: 'boxes', color: 'bg-blue-100 text-blue-700' },
+    { label: 'Stok Menipis (≤5)', value: lowList.length, icon: 'alert-triangle', color: 'bg-rose-100 text-rose-700' }
+  ];
+  // Penjualan per kategori
+  const byCat = {}; CATEGORIES.forEach(c => byCat[c] = 0);
+  orders.forEach(o => o.items.forEach(i => { byCat[i.category] = (byCat[i.category] || 0) + i.price * i.qty; }));
+  const maxCat = Math.max(1, ...Object.values(byCat));
+
+  $('app').innerHTML = `
+  <div class="fade-in space-y-6">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <div><h1 class="text-2xl font-extrabold">Dashboard Admin</h1><p class="text-sm text-slate-500">Simulasi back-end: kelola produk & pesanan. Perubahan langsung tampil di halaman Pembeli.</p></div>
+      <button onclick="resetDemo()" class="px-4 py-2 rounded-lg border border-slate-300 text-sm font-medium hover:bg-slate-100 flex items-center gap-2"><i data-lucide="rotate-ccw" class="w-4 h-4"></i>Reset Data Demo</button>
+    </div>
+
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+      ${kpis.map(k => `<div class="bg-white rounded-2xl border border-slate-200 p-4"><span class="w-10 h-10 rounded-xl ${k.color} flex items-center justify-center"><i data-lucide="${k.icon}" class="w-5 h-5"></i></span><p class="text-xs text-slate-500 mt-3">${k.label}</p><p class="text-lg sm:text-xl font-extrabold break-words">${k.value}</p></div>`).join('')}
+    </div>
+
+    <div class="grid lg:grid-cols-3 gap-4">
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5">
+        <h2 class="font-bold mb-3">Penjualan per Kategori</h2>
+        <div class="space-y-3">${CATEGORIES.map(c => `
+          <div><div class="flex justify-between text-xs mb-1"><span>${c}</span><span class="font-semibold">${rupiah(byCat[c])}</span></div>
+          <div class="h-2.5 bg-slate-100 rounded-full overflow-hidden"><div class="h-full bg-indigo-500 rounded-full" style="width:${(byCat[c] / maxCat) * 100}%"></div></div></div>`).join('')}</div>
+        ${lowList.length ? `<div class="mt-5 p-3 rounded-xl bg-rose-50 text-rose-700 text-xs"><b>Perlu restock:</b> ${lowList.map(p => esc(p.name) + ' (' + p.stock + ')').join(', ')}</div>` : ''}
+      </div>
+
+      <form onsubmit="addProduct(event)" class="lg:col-span-2 bg-white rounded-2xl border border-slate-200 p-4 sm:p-5">
+        <h2 class="font-bold mb-3 flex items-center gap-2"><i data-lucide="plus-circle" class="w-5 h-5 text-indigo-600"></i>Tambah Produk Baru</h2>
+        <div class="grid sm:grid-cols-2 gap-3 text-sm">
+          <input id="npName" required placeholder="Nama produk" class="border border-slate-300 rounded-xl px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-indigo-400">
+          <select id="npCat" class="border border-slate-300 rounded-xl px-3 py-2.5 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-400">${CATEGORIES.map(c => `<option>${c}</option>`).join('')}</select>
+          <input id="npPrice" type="number" min="1000" required placeholder="Harga (Rp)" class="border border-slate-300 rounded-xl px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-indigo-400">
+          <input id="npStock" type="number" min="0" required placeholder="Stok awal" class="border border-slate-300 rounded-xl px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-indigo-400">
+          <input id="npRating" type="number" min="1" max="5" step="0.1" placeholder="Rating (1-5, opsional)" class="border border-slate-300 rounded-xl px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-indigo-400">
+          <input id="npImg" type="url" placeholder="URL gambar (opsional)" class="border border-slate-300 rounded-xl px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-indigo-400">
+          <textarea id="npDesc" rows="2" required placeholder="Deskripsi singkat" class="sm:col-span-2 border border-slate-300 rounded-xl px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-indigo-400"></textarea>
+          <textarea id="npSpecs" rows="2" placeholder="Spesifikasi (satu baris = satu poin, opsional)" class="sm:col-span-2 border border-slate-300 rounded-xl px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-indigo-400"></textarea>
+        </div>
+        <button class="mt-3 px-5 py-2.5 rounded-xl bg-indigo-600 text-white font-semibold hover:bg-indigo-500">Simpan Produk</button>
+      </form>
+    </div>
+
+    <section class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5">
+      <h2 class="font-bold mb-3">Manajemen Produk</h2>
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm min-w-[720px]">
+          <thead><tr class="text-left text-xs text-slate-500 border-b border-slate-200"><th class="py-2">Produk</th><th>Kategori</th><th>Harga (Rp)</th><th>Stok</th><th class="text-right">Aksi</th></tr></thead>
+          <tbody>${products.map(p => `
+            <tr class="border-b border-slate-100">
+              <td class="py-2 pr-2"><div class="flex items-center gap-3">${imgTag(p.image, 'w-10 h-10 rounded-lg object-cover bg-slate-100')}<span class="font-medium max-w-[220px] truncate">${esc(p.name)}</span></div></td>
+              <td class="pr-2">${esc(p.category)}</td>
+              <td class="pr-2"><input id="pr-${p.id}" type="number" min="1000" value="${p.price}" class="w-32 border border-slate-300 rounded-lg px-2 py-1.5"></td>
+              <td class="pr-2"><input id="st-${p.id}" type="number" min="0" value="${p.stock}" class="w-20 border ${p.stock <= 5 ? 'border-rose-400 bg-rose-50' : 'border-slate-300'} rounded-lg px-2 py-1.5"></td>
+              <td class="text-right whitespace-nowrap">
+                <button onclick="saveProduct(${p.id})" class="px-3 py-1.5 rounded-lg bg-indigo-600 text-white text-xs font-semibold hover:bg-indigo-500">Simpan</button>
+                <button onclick="deleteProduct(${p.id})" class="px-3 py-1.5 rounded-lg border border-rose-300 text-rose-600 text-xs font-semibold hover:bg-rose-50">Hapus</button>
+              </td>
+            </tr>`).join('')}</tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5">
+      <h2 class="font-bold mb-3">Manajemen Pesanan</h2>
+      ${orders.length ? `<div class="overflow-x-auto"><table class="w-full text-sm min-w-[760px]">
+        <thead><tr class="text-left text-xs text-slate-500 border-b border-slate-200"><th class="py-2">ID Pesanan</th><th>Tanggal</th><th>Pembeli</th><th>Item</th><th>Total</th><th>Status</th><th class="text-right">Invoice</th></tr></thead>
+        <tbody>${orders.map(o => `
+          <tr class="border-b border-slate-100">
+            <td class="py-2 font-mono text-xs font-bold">${esc(o.id)}</td>
+            <td class="text-xs text-slate-500">${fmtDate(o.date)}</td>
+            <td>${esc(o.customer)}<div class="text-[11px] text-slate-400">${esc(o.payment)}</div></td>
+            <td>${o.items.reduce((s, i) => s + i.qty, 0)}</td>
+            <td class="font-semibold whitespace-nowrap">${rupiah(o.total)}</td>
+            <td><select onchange="updateStatus('${o.id}',this.value)" class="border border-slate-300 rounded-lg px-2 py-1.5 text-xs font-semibold bg-white">${STATUSES.map(s => `<option ${o.status === s ? 'selected' : ''}>${s}</option>`).join('')}</select></td>
+            <td class="text-right"><button onclick="showInvoice('${o.id}')" class="px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-medium hover:bg-slate-50">Lihat</button></td>
+          </tr>`).join('')}</tbody></table></div>` :
+        `<p class="text-sm text-slate-500 py-6 text-center">Belum ada pesanan masuk. Lakukan checkout di Mode Pembeli untuk melihat data di sini.</p>`}
+    </section>
+  </div>`;
+}
+
+function addProduct(e) {
+  e.preventDefault();
+  const name = $('npName').value.trim(), price = parseInt($('npPrice').value, 10), stock = parseInt($('npStock').value, 10);
+  if (!name || isNaN(price) || price < 1 || isNaN(stock) || stock < 0) return toast('Data produk tidak valid', 'error');
+  const rating = Math.min(5, Math.max(1, parseFloat($('npRating').value) || 4.5));
+  const specs = $('npSpecs').value.split('\n').map(s => s.trim()).filter(Boolean);
+  products.push({
+    id: Math.max(0, ...products.map(p => p.id)) + 1, name, category: $('npCat').value, price, stock, rating,
+    image: $('npImg').value.trim() || U('1498049794561-7780e7231661'),
+    description: $('npDesc').value.trim(), specs
+  });
+  persist(); renderApp();
+  toast(`Produk "${name}" berhasil ditambahkan`);
+}
+function saveProduct(id) {
+  const p = getProduct(id);
+  const price = parseInt($('pr-' + id).value, 10), stock = parseInt($('st-' + id).value, 10);
+  if (isNaN(price) || price < 1 || isNaN(stock) || stock < 0) return toast('Harga/stok tidak valid', 'error');
+  p.price = price; p.stock = stock;
+  persist(); renderApp();
+  toast(`Data "${p.name}" diperbarui`);
+}
+function deleteProduct(id) {
+  const p = getProduct(id);
+  if (!confirm(`Hapus produk "${p.name}"?`)) return;
+  products = products.filter(x => x.id !== id);
+  persist(); renderApp();
+  toast(`Produk "${p.name}" dihapus`, 'info');
+}
+function updateStatus(id, status) {
+  const o = orders.find(x => x.id === id); if (!o) return;
+  o.status = status; persist();
+  toast(`Status ${id} diubah menjadi "${status}"`, 'info');
+}
+
+/* ======================================================================
+   RESET DATA & INFO ARSITEKTUR
+   ====================================================================== */
+function resetDemo() {
+  if (!confirm('Kembalikan semua data (produk, keranjang, pesanan) ke kondisi awal?')) return;
+  products = JSON.parse(JSON.stringify(DEFAULT_PRODUCTS)); cart = []; orders = [];
+  state.cat = 'Semua'; state.q = ''; state.sort = 'default'; state.step = 'cart';
+  state.form = { name: '', address: '' };
+  $('searchInput').value = '';
+  persist(); closeCart(); closeModal(); renderApp();
+  toast('Data demo berhasil direset', 'success');
+}
+
+function showArchitecture() {
+  const box = (icon, color, title, items) => `
+    <div class="rounded-xl border border-slate-200 p-4">
+      <div class="flex items-center gap-2 mb-2"><span class="w-8 h-8 rounded-lg ${color} flex items-center justify-center"><i data-lucide="${icon}" class="w-4 h-4"></i></span><h3 class="font-bold">${title}</h3></div>
+      <ul class="text-sm text-slate-600 space-y-1.5 list-disc pl-5">${items.map(i => `<li>${i}</li>`).join('')}</ul>
+    </div>`;
+  showModal(`
+    <div class="p-5 sm:p-6">
+      <div class="flex items-start justify-between gap-3">
+        <div><h2 class="text-xl font-extrabold">Alur Sistem TechStore ID</h2><p class="text-sm text-slate-500">Penjelasan Input → Proses → Output → Database untuk presentasi.</p></div>
+        <button onclick="closeModal()" class="p-1.5 rounded-lg hover:bg-slate-100"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+
+      <div class="mt-4 flex flex-wrap items-center gap-2 text-xs font-semibold">
+        <span class="px-3 py-1.5 rounded-full bg-sky-100 text-sky-700">INPUT</span><span>→</span>
+        <span class="px-3 py-1.5 rounded-full bg-indigo-100 text-indigo-700">PROSES</span><span>→</span>
+        <span class="px-3 py-1.5 rounded-full bg-emerald-100 text-emerald-700">OUTPUT</span><span>↔️</span>
+        <span class="px-3 py-1.5 rounded-full bg-amber-100 text-amber-700">DATABASE</span>
+      </div>
+
+      <div class="grid sm:grid-cols-2 gap-3 mt-4">
+        ${box('keyboard', 'bg-sky-100 text-sky-700', '1. Input', [
+          'Pembeli: kata kunci pencarian, pilihan kategori, klik "+ Keranjang", jumlah item',
+          'Form checkout: nama, alamat, metode pembayaran',
+          'Admin: form produk baru, edit harga/stok, ubah status pesanan'
+        ])}
+        ${box('cog', 'bg-indigo-100 text-indigo-700', '2. Proses', [
+          'Filter & pencarian produk secara real-time',
+          'Validasi stok saat tambah/kurang kuantitas dan saat checkout',
+          'Hitung Subtotal + PPN 11% = Total Akhir',
+          'Buat ID pesanan, kurangi stok, kosongkan keranjang',
+          'Admin memperbarui status: Diproses → Dikirim → Selesai'
+        ])}
+        ${box('monitor', 'bg-emerald-100 text-emerald-700', '3. Output', [
+          'Katalog produk & modal detail',
+          'Invoice digital (bisa dicetak / simpan PDF)',
+          'Riwayat & pelacakan status pesanan',
+          'Dashboard KPI admin: pendapatan, pesanan, produk, stok menipis',
+          'Notifikasi toast untuk setiap aksi penting'
+        ])}
+        ${box('database', 'bg-amber-100 text-amber-700', '4. Database (localStorage)', [
+          '<code class="bg-slate-100 px-1 rounded">ts_products</code> — data produk & stok',
+          '<code class="bg-slate-100 px-1 rounded">ts_cart</code> — isi keranjang belanja',
+          '<code class="bg-slate-100 px-1 rounded">ts_orders</code> — riwayat transaksi',
+          'Data bertahan saat refresh; tombol "Reset Data Demo" memulihkan data awal'
+        ])}
+      </div>
+
+      <div class="mt-4 rounded-xl bg-slate-50 border border-slate-200 p-4 text-sm text-slate-600">
+        <p class="font-semibold text-slate-800 mb-1">Contoh alur transaksi (untuk demo ke dosen)</p>
+        <ol class="list-decimal pl-5 space-y-1">
+          <li>Pembeli menambah produk ke keranjang → stok divalidasi.</li>
+          <li>Checkout → sistem hitung PPN, kurangi stok, simpan order ke <i>database</i> (localStorage).</li>
+          <li>Invoice tampil; order masuk ke Riwayat Pesanan dengan status "Diproses".</li>
+          <li>Buka Mode Admin → KPI bertambah → ubah status ke "Dikirim"/"Selesai".</li>
+          <li>Kembali ke Mode Pembeli → status pesanan ikut berubah.</li>
+        </ol>
+        <p class="mt-3 text-xs text-slate-500"><b>Catatan:</b> aplikasi ini simulasi front-end. Pada sistem nyata, localStorage digantikan database server (MySQL/PostgreSQL) dan logika proses berjalan di back-end API.</p>
+      </div>
+      <button onclick="closeModal()" class="mt-4 w-full py-3 rounded-xl bg-indigo-600 text-white font-semibold hover:bg-indigo-500">Tutup</button>
+    </div>`, 'max-w-3xl');
+}
+
+/* ---------------- Init ---------------- */
+renderApp();
+</script>
+</body>
+</html>
